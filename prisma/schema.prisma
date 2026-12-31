@@ -1,0 +1,143 @@
+// Pour la production (Vercel), passez provider à "postgresql"
+// et DATABASE_URL à une base Neon / Supabase, puis `npm run setup`.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+// Fichiers (images, CV) stockés directement en base : aucun service externe requis.
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+model Profile {
+  id               Int      @id @default(1)
+  fullName         String
+  shortName        String
+  title            String
+  tagline          String
+  bio              String
+  about            String
+  email            String
+  phone            String   @default("")
+  phone2           String   @default("")
+  location         String   @default("")
+  github           String   @default("")
+  linkedin         String   @default("")
+  website          String   @default("")
+  available        Boolean  @default(true)
+  availabilityText String   @default("Disponible pour de nouveaux projets")
+  stats            String   @default("") // une ligne par stat : "valeur|libellé"
+  languages        String   @default("") // une ligne par langue : "Langue|Niveau"
+  hobbies          String   @default("") // séparés par des virgules
+  marquee          String   @default("") // technologies du bandeau défilant, séparées par des virgules
+  photoId          String?
+  cvId             String?
+  assistantEnabled Boolean  @default(true)
+  assistantNotes   String   @default("") // infos supplémentaires pour l'assistante IA Epiphanie
+  githubLab        Boolean  @default(true) // section « Labo » : dépôts GitHub publics affichés automatiquement
+  githubExclude    String   @default("") // dépôts à masquer, un nom par ligne
+  updatedAt        DateTime @updatedAt
+}
+
+model Project {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  year        String
+  context     String         @default("")
+  role        String         @default("")
+  summary     String
+  description String         @default("")
+  techs       String         @default("") // séparées par des virgules
+  githubUrl   String         @default("")
+  liveUrl     String         @default("")
+  coverId     String?
+  featured    Boolean        @default(false)
+  published   Boolean        @default(true)
+  order       Int            @default(0)
+  images      ProjectImage[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  mediaId   String
+  order     Int     @default(0)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Experience {
+  id          String @id @default(cuid())
+  role        String
+  company     String
+  location    String @default("")
+  period      String
+  description String @default("") // une ligne par réalisation
+  order       Int    @default(0)
+}
+
+model Education {
+  id      String  @id @default(cuid())
+  degree  String
+  school  String
+  period  String
+  details String  @default("")
+  current  Boolean @default(false)
+  upcoming Boolean @default(false) // formation à venir (pas encore commencée)
+  order    Int     @default(0)
+}
+
+model SkillGroup {
+  id    String @id @default(cuid())
+  name  String
+  items  String // séparés par des virgules
+  status String @default("acquis") // acquis | en-cours | a-venir
+  order  Int    @default(0)
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String   @default("")
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Certificate {
+  id            String   @id @default(cuid())
+  title         String
+  issuer        String
+  date          String   @default("") // ex. « Mars 2026 »
+  credentialId  String   @default("")
+  credentialUrl String   @default("") // lien de vérification
+  skills        String   @default("") // compétences validées, séparées par des virgules
+  imageId       String? // image du certificat
+  fileId        String? // PDF du certificat
+  order         Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
